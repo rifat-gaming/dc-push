@@ -35,23 +35,38 @@ TOKENS.forEach(async (token, index) => {
     patchVoice: true
   });
 
-  // ভিসি-তে জয়েন করার ফাংশন (UDP ছাড়াই Render-এ কাজ করবে)
+  // ভিসি-তে জয়েন করার ফাংশন (ডিবাগ লগসহ)
   const connectToVC = async () => {
+    if (!VC_ID) {
+      console.error(`[ID ${index + 1}] এরর: Environment-এ VC_ID বা CHANNEL_ID সেট করা নেই!`);
+      return;
+    }
+
     try {
       const channel = await client.channels.fetch(VC_ID);
-      if (channel && channel.guild) {
-        channel.guild.shard.send({
-          op: 4,
-          d: {
-            guild_id: channel.guild.id,
-            channel_id: channel.id,
-            self_mute: false,
-            self_deaf: false,
-            self_video: false
-          }
-        });
-        console.log(`[ID ${index + 1}] ${client.user.tag} আনমিউট অবস্থায় ভিসি-তে জয়েন করেছে!`);
+      if (!channel || !channel.guild) {
+        console.error(`[ID ${index + 1}] এরর: চ্যানেল পাওয়া যায়নি বা এটি সার্ভারের চ্যানেল নয় (ID: ${VC_ID})`);
+        return;
       }
+
+      console.log(`[ID ${index + 1}] ${client.user.tag} -> চ্যানেল: ${channel.name} (Type: ${channel.type}, ID: ${channel.id})`);
+
+      channel.guild.shard.send({
+        op: 4,
+        d: {
+          guild_id: channel.guild.id,
+          channel_id: channel.id,
+          self_mute: false,
+          self_deaf: false,
+          self_video: false
+        }
+      });
+
+      // ৩ সেকেন্ড পর চেক করা হবে ডিসকর্ড সত্যিই ভিসি-তে ঢুকিয়েছে কি না
+      setTimeout(() => {
+        const vs = channel.guild.voiceStates.cache.get(client.user.id);
+        console.log(`[ID ${index + 1}] ভিসি স্ট্যাটাস চেক -> channelId: ${vs?.channelId || 'ঢোকেনি'}`);
+      }, 3000);
     } catch (err) {
       console.error(`[ID ${index + 1}] ভিসি জয়েন এরর:`, err.message);
       setTimeout(connectToVC, 15000);
