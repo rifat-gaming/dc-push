@@ -35,29 +35,22 @@ TOKENS.forEach(async (token, index) => {
     patchVoice: true
   });
 
-  // ভিসি-তে জয়েন করার ফাংশন
+  // ভিসি-তে জয়েন করার ফাংশন (UDP ছাড়াই Render-এ কাজ করবে)
   const connectToVC = async () => {
     try {
       const channel = await client.channels.fetch(VC_ID);
-      if (channel) {
-        const connection = await client.voice.joinChannel(channel, {
-          selfMute: false,
-          selfDeaf: false,
-          selfVideo: false
+      if (channel && channel.guild) {
+        channel.guild.shard.send({
+          op: 4,
+          d: {
+            guild_id: channel.guild.id,
+            channel_id: channel.id,
+            self_mute: false,
+            self_deaf: false,
+            self_video: false
+          }
         });
-        console.log(`[ID ${index + 1}] ${client.user.tag} আনমিউট অবস্থায় ভিসি-তে জয়েন করেছে।`);
-
-        if (connection) {
-          const keepVoiceAlive = () => {
-            if (client.ws.status !== 0) return;
-            try {
-              connection.setSpeaking(true);
-              setTimeout(() => { try { connection.setSpeaking(false); } catch (e) {} }, 1000);
-            } catch (e) {}
-            setTimeout(keepVoiceAlive, 25000);
-          };
-          keepVoiceAlive();
-        }
+        console.log(`[ID ${index + 1}] ${client.user.tag} আনমিউট অবস্থায় ভিসি-তে জয়েন করেছে!`);
       }
     } catch (err) {
       console.error(`[ID ${index + 1}] ভিসি জয়েন এরর:`, err.message);
@@ -70,7 +63,7 @@ TOKENS.forEach(async (token, index) => {
     await delay(3000);
     await connectToVC();
 
-    // স্ট্রিমিং স্ট্যাটাস (Valid URL সহ ফিক্স করা হয়েছে)
+    // স্ট্রিমিং স্ট্যাটাস (Valid URL সহ ফিক্স করা হয়েছে)
     await delay(2000);
     try {
       const r = new RichPresence(client)
